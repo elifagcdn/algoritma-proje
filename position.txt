@@ -1,0 +1,94 @@
+#include <stdio.h>
+#include "stdlib.h"
+#include "string.h"
+#include <ctype.h>
+
+int getStringLength(char* string) {
+    int i = 0;
+
+    while (string[i] != '\0') {
+        i++;
+    }
+
+    return i;
+}
+
+float similar_text(char* source, char* target) {
+    int n = getStringLength(source);
+    int m = getStringLength(target);
+
+    // boş satır gelirse sıfıra bölme olmasın
+    if (n == 0) {
+        return 0;
+    }
+
+    // kısa kelimenin uzunluğu kadar karşılaştırılır
+    int limit = n < m ? n : m;
+    int matches = 0;
+
+    for (int i = 0; i < limit; i++) {
+        // büyük küçük harfler arası eşleşme de dahil edildi
+        // aynı konumdaki harfler aynıysa sayaç artar
+        if (tolower((unsigned char)source[i]) == tolower((unsigned char)target[i])) {
+            matches++;
+        }
+    }
+
+    return (float)matches / n;
+}
+
+
+/*
+Mac OS 9 and earlier -> \r
+Windows -> \r\n
+Linux/Unix -> \n
+https://stackoverflow.com/questions/1472537/c-trimming-newline-character-when-reading-input-from-file
+*/
+
+
+int main(void) {
+    char word[255];
+
+
+    printf("Aramak istediginiz kelimeyi girin: ");
+    scanf("%254s", word); // taşma olmaması için maksimum olarak 254 karakter uzunlukta kelime alır
+
+    struct similarity {
+        char word[255];
+        float similarity;
+    } closest;
+    closest.similarity = 0;
+
+
+    FILE* pf = fopen("words.txt", "r");
+    if(pf == NULL){
+        perror("Kelime listesi(./words.txt) okunurken hata oluştu");
+        exit(1);
+    }
+    char buffer[256];
+    while (fgets(buffer, 255, pf) != NULL){
+        buffer[strcspn(buffer, "\r\n")] = '\0'; // kelimelerin sonundaki return ve newline karakterleri strip edilir
+
+        if(strcmp(buffer, word) == 0){
+            closest.similarity = 1.0f;
+            strcpy(closest.word, buffer);
+            break; // tam eşleşme bulundu, daha iyisi olamaz
+        }
+
+        float similarity = similar_text(buffer, word);
+        if(similarity > closest.similarity){
+            closest.similarity = similarity;
+            strcpy(closest.word, buffer);
+        }
+    }
+    fclose(pf);
+
+    // benzerlik = aynı konumda eşleşen harf sayısı / dosyadaki kelimenin uzunluğu
+    if(closest.similarity <= 0){
+        printf("no matching\n");
+    } else {
+        printf("bunu mu demek istediniz? %s (%.2f)\n", closest.word, closest.similarity);
+    }
+
+    return 0;
+}
