@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include "stdlib.h"
 #include "string.h"
+#include <ctype.h>
 
 int getStringLength(char* string) {
     int i = 0;
@@ -26,7 +27,7 @@ int getMin(int a, int b, int c) {
     return min;
 }
 
-int getLevenshtein(char* source, char* target) {
+int similar_text(char* source, char* target) {
     int n = getStringLength(source);
     int m = getStringLength(target);
 
@@ -53,7 +54,9 @@ int getLevenshtein(char* source, char* target) {
         current[0] = i;
 
         for (int j = 1; j <= m; j++) {
-            int cost = source[i - 1] != target[j - 1];
+            int cost = tolower((unsigned char)source[i - 1]) != tolower((unsigned char)target[j - 1]);
+            // büyük küçük harfler arası eşleşme de dahil edildi
+            // harfler aynıysa 0, aynı değilse 1 döndürür
 
             int deletion = previous[j] + 1;
             int insertion = current[j - 1] + 1;
@@ -78,9 +81,6 @@ int getLevenshtein(char* source, char* target) {
 }
 
 
-char wordlist[5000][255];
-
-
 /*
 Mac OS 9 and earlier -> \r
 Windows -> \r\n
@@ -88,34 +88,14 @@ Linux/Unix -> \n
 https://stackoverflow.com/questions/1472537/c-trimming-newline-character-when-reading-input-from-file
 */
 
-short readFile(){
-    FILE* pf = fopen("wordlist.txt", "r");
-    if(pf == NULL){
-        perror("Error reading file");
-        return 1;
-    }
-    char buffer[256];
-    short i = 0;
-    while (fgets(buffer, 255, pf) != NULL){
-        //printf("%s", buffer);
-        buffer[strcspn(buffer, "\r\n")] = '\0';
-        strcpy(wordlist[i], buffer);
-        i++;
-    }
-    return i;
-
-    
-}
-
 
 int main(void) {
     char word[255];
     
 
     printf("Aramak istediginiz kelimeyi girin: ");
-    scanf("%s", word);
+    scanf("%254s", word); // taşma olmaması için maksimum olarak 254 karakter uzunlukta kelime alır
     // printf("%s", word);
-    short length = readFile();
     int wordLength = getStringLength(word);
 
     struct distance {
@@ -125,20 +105,43 @@ int main(void) {
     closest.distance = 32767;
 
 
-    for (size_t i = 0; i < length; i++){  
-        int distance = getLevenshtein(wordlist[i], word);
+    FILE* pf = fopen("words.txt", "r");
+    if(pf == NULL){
+        perror("Kelime listesi(./words.txt) okunurken hata oluştu: ");
+        exit(1);
+        
+    }
+    char buffer[256];
+    while (fgets(buffer, 255, pf) != NULL){
+        //printf("%s", buffer);
+        buffer[strcspn(buffer, "\r\n")] = '\0'; // kelimelerin sonundaki return ve newline karakterleri strip edilir
+        int distance = similar_text(buffer, word);
         if(distance < closest.distance){
             closest.distance = (short)distance;
-            strcpy(closest.word, wordlist[i]);
+            strcpy(closest.word, buffer);
+            if(distance == 0){
+            break; // tam eşleşme bulundu, daha iyisi olamaz
+            }   
+
         }
     }
-    printf("%s -> %s, uzaklik: %d", word, closest.word, closest.distance);
+    fclose(pf);
+
+    // benzerlik = 1- levenshtein_uzaklığı / kaynak_kelime_uzunluğu
+    float benzerlik = 1.0f - (float)closest.distance / wordLength;
+    if(benzerlik <= 0){
+        printf("no matching\n");
+    } else {
+        printf("bunu mu demek istediniz? %s (%.2f)\n", closest.word, benzerlik);
+        // en yakın kelimeye yönlendir
+        // benzerlik oranını çıktı ver
+    }
 
 
     
     
     
-    // int distance = getLevenshtein(source, target);
+    // int distance = similar_text(source, target);
 
     // printf("Distance: %d\n", distance);
 
