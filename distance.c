@@ -1,6 +1,6 @@
 #include <stdio.h>
-#include "stdlib.h"
-#include "string.h"
+#include <stdlib.h>
+#include <string.h>
 #include <ctype.h>
 
 int getStringLength(char* string) {
@@ -10,10 +10,14 @@ int getStringLength(char* string) {
         i++;
     }
 
+    // kelime sonunda \0'a gelene kadar sayar.
+
     return i;
 }
 
 int getMin(int a, int b, int c) {
+    // verilen 3 integer değişkenden minimumunu bulur
+    // levenshtein için gerekli
     int min = a;
 
     if (b < min) {
@@ -30,14 +34,14 @@ int getMin(int a, int b, int c) {
 int similar_text(char* source, char* target) {
     int n = getStringLength(source);
     int m = getStringLength(target);
+    // uzun olan -> source / uzunluk n / satır / index=i
+    // kısa olan -> target / uzunluk m / sütun / index=j
 
-    // Shorter string: columns
-    // Longer string: rows
     if (n < m) {
         char* temp = source;
         source = target;
         target = temp;
-
+        
         int tempLength = n;
         n = m;
         m = tempLength;
@@ -48,6 +52,9 @@ int similar_text(char* source, char* target) {
 
     for(int r = 0; r <= m; r++){
         previous[r]= r;
+        // m(kısa olan kelimenin uzunluğu)
+        // kısa olan kelimeyle boş string ile yapılacak karşılaştırmalar için dizi oluşturur
+        // örneğin m=5 için [0, 1, 2, 3, 4, 5]
     }
 
     for (int i = 1; i <= n; i++) {
@@ -82,6 +89,8 @@ int similar_text(char* source, char* target) {
 
 
 /*
+Satır sonundaki karakterleri atmak için yararlandığımız kaynak
+Şu anda Windows üzerinde çalışıyor
 Mac OS 9 and earlier -> \r
 Windows -> \r\n
 Linux/Unix -> \n
@@ -128,6 +137,10 @@ int main(void) {
     fclose(pf);
 
     // benzerlik = 1- levenshtein_uzaklığı / kaynak_kelime_uzunluğu
+    // direkt olarak harf eşleşmesi kullanmama sebebimiz harf silme veya eklemede 0 çıkması
+    // örneğin alem -> kalem 
+    // levenshtein ile: uzaklık -> 1(k ekle) benzerlik -> 1 / 4 = 0.25 
+    // eşleşme ile: 0 harf eşleşmesi -> 0.00
     float benzerlik = 1.0f - (float)closest.distance / wordLength;
     if(benzerlik <= 0){
         printf("no matching\n");
@@ -137,15 +150,5 @@ int main(void) {
         // benzerlik oranını çıktı ver
     }
 
-
-    
-    
-    
-    // int distance = similar_text(source, target);
-
-    // printf("Distance: %d\n", distance);
-
     return 0;
 }
- // kaynak i satır
-// hedef j sütun
