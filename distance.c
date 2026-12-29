@@ -9,9 +9,7 @@ int getStringLength(char* string) {
     while (string[i] != '\0') {
         i++;
     }
-
     // kelime sonunda \0'a gelene kadar sayar.
-
     return i;
 }
 
@@ -19,15 +17,12 @@ int getMin(int a, int b, int c) {
     // verilen 3 integer değişkenden minimumunu bulur
     // levenshtein için gerekli
     int min = a;
-
     if (b < min) {
         min = b;
     }
-
     if (c < min) {
         min = c;
     }
-
     return min;
 }
 
@@ -36,17 +31,17 @@ int similar_text(char* source, char* target) {
     int m = getStringLength(target);
     // uzun olan -> source / uzunluk n / satır / index=i
     // kısa olan -> target / uzunluk m / sütun / index=j
-
     if (n < m) {
         char* temp = source;
         source = target;
         target = temp;
-        
+        // stringleri ve uzunluklarını yer değiştiriyoruz
+        // sütun sütun geziyoruz ve bellekte tutuyoruz, dolayısıyla 
+        // kısa olanın sütunda olmasını istiyoruz
         int tempLength = n;
         n = m;
         m = tempLength;
     }
-
     int previous[m + 1];
     int current[m + 1];
 
@@ -58,8 +53,11 @@ int similar_text(char* source, char* target) {
     }
 
     for (int i = 1; i <= n; i++) {
+        // previous'u doldurduğumuz for döngüsünü, burada sütun için yapıyoruz
+        // previous gibi tekte bir array dolduramayacağımız için(sadece bir önceki ve şimdiki satırlara erişebiliyoruz
+        // dolayısıyla tek bir sütun değerine erişimimiz var)
+        // tek tek boş stringe olan uzaklık değerini dolduruyoruz
         current[0] = i;
-
         for (int j = 1; j <= m; j++) {
             int cost = tolower((unsigned char)source[i - 1]) != tolower((unsigned char)target[j - 1]);
             // büyük küçük harfler arası eşleşme de dahil edildi
@@ -82,22 +80,11 @@ int similar_text(char* source, char* target) {
         }
     }
 
-    // Levenshtein algorithm
-
     return previous[m];
 }
-
-
-/*
-Satır sonundaki karakterleri atmak için yararlandığımız kaynak
-Şu anda Windows üzerinde çalışıyor
-Mac OS 9 and earlier -> \r
-Windows -> \r\n
-Linux/Unix -> \n
-https://stackoverflow.com/questions/1472537/c-trimming-newline-character-when-reading-input-from-file
-*/
-
-
+// Mac OS 9 öncesi -> \r
+// Windows -> \r\n (Program şu anda Windows üzerinde çalışıyor)
+// Linux/Unix -> \n
 int main(void) {
     char word[255];
     
@@ -136,7 +123,7 @@ int main(void) {
     }
     fclose(pf);
 
-    // benzerlik = 1- levenshtein_uzaklığı / kaynak_kelime_uzunluğu
+    // benzerlik = 1 - (levenshtein_uzaklığı / kaynak_kelime_uzunluğu)
     // direkt olarak harf eşleşmesi kullanmama sebebimiz harf silme veya eklemede 0 çıkması
     // örneğin alem -> kalem 
     // levenshtein ile: uzaklık -> 1(k ekle) benzerlik -> 1 / 4 = 0.25 
